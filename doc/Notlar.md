@@ -48923,6 +48923,191 @@ class Application {
 }
 ```
 
+###### 29 Kasım 2026
+
+>**BufferedOutputStream ve BufferedInputStream sınıfları:** Bu sınıflar dosya işlemleri açısından FileOutputStream ve FileInputStream sınıflarının tamponlu çalışan versiyonları olarak düşünülebilir. Bu sınıflar da adaptör sınıflardır ve yalnızca dosya işlemlerinde kullanılmazlar. Bu sınıfların ctor'ları sırasıyla OutputStream ve InputStream referanslarını alırlar.
+
+Aşağıdaki yazma ve okuma yapan örnekleri inceleyiniz
+
+```java
+package org.csystem.app.io.file.output;  
+  
+import org.csystem.util.console.Console;  
+  
+import java.io.BufferedOutputStream;  
+import java.io.FileNotFoundException;  
+import java.io.IOException;  
+import java.nio.file.Files;  
+import java.nio.file.Path;  
+import java.util.Random;  
+  
+import static java.nio.file.StandardOpenOption.*;  
+import static org.csystem.util.console.commandline.CommandLineArgsUtil.checkLengthEquals;  
+  
+public class AppendRandomBytesViaBufferedOutputStreamApp {  
+    private static void writeFile(String path, int count)  
+    {  
+        try (BufferedOutputStream bos = new BufferedOutputStream(Files.newOutputStream(Path.of(path), CREATE, WRITE, APPEND))) {  
+            Random r = new Random();  
+  
+            for (int i = 0; i < count; ++i) {  
+                byte v = (byte)r.nextInt(-128, 128);  
+  
+                Console.write("%d ", v);  
+                bos.write(v);  
+            }  
+  
+            Console.writeLine();  
+        }  
+        catch (FileNotFoundException ignore) {  
+            Console.writeErrLine("Error occurred while creating file:%s", path);  
+        }  
+        catch (IOException e) {  
+            Console.writeErrLine("IO error occurred:%s", e.getMessage());  
+        }  
+    }  
+  
+    private static void run(String[] args)  
+    {  
+        checkLengthEquals(2, args.length, "Wrong number of arguments");  
+  
+        try {  
+            int count = Integer.parseInt(args[1]);  
+  
+            if (count < 1)  
+                throw new NumberFormatException();  
+  
+            writeFile(args[0], count);  
+        }  
+        catch (NumberFormatException ignore) {  
+            Console.writeErrLine("Count must be a positive integer");  
+        }  
+        catch (Exception e) {  
+            Console.writeErrLine("Error occurred:%s", e.getMessage());  
+        }  
+    }  
+  
+    public static void main(String[] args)  
+    {  
+        run(args);  
+    }  
+}
+```
+
+```java
+package org.csystem.app.io.file.output;  
+  
+import org.csystem.util.console.Console;  
+  
+import java.io.BufferedOutputStream;  
+import java.io.FileNotFoundException;  
+import java.io.IOException;  
+import java.nio.file.Files;  
+import java.nio.file.Path;  
+import java.util.Random;  
+  
+import static java.nio.file.StandardOpenOption.*;  
+import static org.csystem.util.console.commandline.CommandLineArgsUtil.checkLengthEquals;  
+  
+public class AppendRandomBytesViaBufferedOutputStreamApp {  
+    private static void writeFile(String path, int count)  
+    {  
+        try (BufferedOutputStream bos = new BufferedOutputStream(Files.newOutputStream(Path.of(path), CREATE, WRITE, APPEND))) {  
+            Random r = new Random();  
+  
+            for (int i = 0; i < count; ++i) {  
+                byte v = (byte)r.nextInt(-128, 128);  
+  
+                Console.write("%d ", v);  
+                bos.write(v);  
+            }  
+  
+            Console.writeLine();  
+        }  
+        catch (FileNotFoundException ignore) {  
+            Console.writeErrLine("Error occurred while creating file:%s", path);  
+        }  
+        catch (IOException e) {  
+            Console.writeErrLine("IO error occurred:%s", e.getMessage());  
+        }  
+    }  
+  
+    private static void run(String[] args)  
+    {  
+        checkLengthEquals(2, args.length, "Wrong number of arguments");  
+  
+        try {  
+            int count = Integer.parseInt(args[1]);  
+  
+            if (count < 1)  
+                throw new NumberFormatException();  
+  
+            writeFile(args[0], count);  
+        }  
+        catch (NumberFormatException ignore) {  
+            Console.writeErrLine("Count must be a positive integer");  
+        }  
+        catch (Exception e) {  
+            Console.writeErrLine("Error occurred:%s", e.getMessage());  
+        }  
+    }  
+  
+    public static void main(String[] args)  
+    {  
+        run(args);  
+    }  
+}
+```
+
+Peki neden dosya işlemlerinde ilgili sınıflar (FileOutputStream ve FileInputStream) varken bu sınıfları kullanalım? Aslında bunun ana sebebi bu sınıfların tampon kullanmalarıdır. FileOutputStream ve FileInputStream sınıfları tipik olarak Java düzeyinde tampon kullanmazlar. Bu durumda her yazma ve okuma işleminde diske erişim gerçekleşir. Bu da duruma göre maliyetli olabilir. Yazma ve okuma işlemleri için görece küçük uzunlukta byte dizileri sürekli olarak (döngüsel) kullanılacaksa bu durumda sürekli disk işlemi yapılmaması için BufferedOutputStream ve BufferedInputStream sınıfları tercih edilebilir. Şüphesiz bu durumlardaki kullanıma senaryoya bağlı olarak programcı tarafından karar verilir.
+
+Aşağıdaki tabloda FileOutputStream ve BufferedOutputStream sınıfları temel özellikleri ile karşılaştırılmaktadır:
+
+| **Özellik**                    | **FileOutputStream**           | **BufferedOutputStream**                              |
+| ------------------------------ | ------------------------------ | ----------------------------------------------------- |
+| Temel amaç                     | Veriyi doğrudan dosyaya yazmak | Veriyi önce bellekte tamponlayıp sonra dosyaya yazmak |
+| Tampon kullanımı               | Hayır                          | Evet                                                  |
+| Küçük yazmalarda performans    | Düşük olabilir                 | Genellikle çok daha iyi                               |
+| write(byte) çağrısı            | Her çağrıda alt katmana iner   | Önce tampona yazar                                    |
+| sistem fonksiyonu çağrısı      | Fazla                          | Daha az                                               |
+| Bellek kullanımı               | Çok düşük                      | Tampon boyutu kadar ek bellek kullanır                |
+| Büyük blok yazmalarda avantajı | Yeterli olabilir               | Kazanç sınırlı olabilir                               |
+| flush() desteği                | Var                            | Var, tamponu boşaltmak için daha kritik               |
+| Kullanım amacı                 | Ham dosya erişimi              | Performans optimizasyonu                              |
+| Tek başına kullanım            | Mümkün                         | OutputStream sarmalar                                 |
+
+Aşağıdaki tabloda FileInputStream ve BufferedInputStream sınıfları temel özellikleri ile karşılaştırılmaktadır
+
+| **Özellik**                    | **FileInputStream**                    | **BufferedInputStream**                  |
+| ------------------------------ | -------------------------------------- | ---------------------------------------- |
+| Temel amaç                     | Dosyadan ham veri okumak               | Veriyi tamponlayarak daha verimli okumak |
+| Tampon kullanımı               | Hayır                                  | Evet                                     |
+| Küçük okumalarda performans    | Düşük olabilir                         | Genellikle çok daha yüksek               |
+| read() çağrısı                 | Her çağrıda alt katmandan veri ister   | Çoğu çağrıyı tampondan karşılar          |
+| sistem fonksiyonu çağrısı      | Fazla                                  | Daha az                                  |
+| Bellek kullanımı               | Çok düşük                              | Tampon boyutu kadar ek bellek kullanır   |
+| Büyük blok okumalarda avantajı | Yeterli olabilir                       | Ek faydası sınırlı olabilir              |
+| mark() / reset() desteği       | Desteklemez (markSupported() == false) | Destekler (markSupported() == true)      |
+| Kullanım amacı                 | Ham dosya erişimi                      | Performans optimizasyonu                 |
+| Tek başına kullanım            | Mümkün                                 | InputStream sarmalar                     |
+Ayrıca **senaryoya bağlı olarak değişebilse de** aşağıdaki tablolar pratik olarak senaryolara göre genel tercihleri özetlemektedir:
+
+| **Senaryo**                                 | **Tercih**           |
+| ------------------------------------------- | -------------------- |
+| Byte byte veya küçük parçalar halinde yazma | BufferedOutputStream |
+| Log dosyası üretme                          | BufferedOutputStream |
+| ZIP oluşturma                               | BufferedOutputStream |
+| Ağ üzerinden dosya gönderme                 | BufferedOutputStream |
+| Tek seferde büyük byte dizisi yazma         | FileOutputStream     |
+| Maksimum performans isteniyorsa             | BufferedOutputStream |
+| Byte-byte okuma                             | BufferedInputStream  |
+| Küçük, parça parça okuma                    | BufferedInputStream  |
+| Log dosyası işleme                          | BufferedInputStream  |
+| ZIP okuma                                   | BufferedInputStream  |
+| Sertifika / KeyStore yükleme                | BufferedInputStream  |
+| Ağ üzerinden veri okuma                     | BufferedInputStream  |
+| Büyük byte dizileriyle okuma yapılıyorsa    | FileInputStream      |
+
 >Tamponlu çalışan IO işlemlerinde tampon ne zaman boşaltılır (flush)? Genel olarak aşağıdaki durumlardan bir tanesi gerçekleştiğinde tampon boşaltılır:  
 - **Tampon dolduğunda:** Tampon dolduğunda artık yeni verilerin de tampona atılabilmesi için tampondaki bilgi ilgili  stream'e yazılır.
 - **Tamponu boşaltan ilgili metot (fonksiyon) çağrıldığında:** Tipik olarak JavaSE'de tamponla çalışabilen sınıflar **Flushable** arayüzünü desteklerler. Bu arayüzün de **flush** metodu ilgili sınıfta tamponu ilgili stream'e yazacak şekilde override edilir.
@@ -48991,3 +49176,5 @@ public class AppendRandomLinesWithoutBufferedWriterCloseApp {
     }  
 }
 ```
+
+>
