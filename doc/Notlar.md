@@ -48927,7 +48927,7 @@ class Application {
 
 >**BufferedOutputStream ve BufferedInputStream sınıfları:** Bu sınıflar dosya işlemleri açısından FileOutputStream ve FileInputStream sınıflarının tamponlu çalışan versiyonları olarak düşünülebilir. Bu sınıflar da adaptör sınıflardır ve yalnızca dosya işlemlerinde kullanılmazlar. Bu sınıfların ctor'ları sırasıyla OutputStream ve InputStream referanslarını alırlar.
 
-Aşağıdaki yazma ve okuma yapan örnekleri inceleyiniz
+>Aşağıdaki yazma ve okuma yapan örnekleri inceleyiniz
 
 ```java
 package org.csystem.app.io.file.output;  
@@ -49059,9 +49059,9 @@ public class AppendRandomBytesViaBufferedOutputStreamApp {
 }
 ```
 
-Peki neden dosya işlemlerinde ilgili sınıflar (FileOutputStream ve FileInputStream) varken bu sınıfları kullanalım? Aslında bunun ana sebebi bu sınıfların tampon kullanmalarıdır. FileOutputStream ve FileInputStream sınıfları tipik olarak Java düzeyinde tampon kullanmazlar. Bu durumda her yazma ve okuma işleminde diske erişim gerçekleşir. Bu da duruma göre maliyetli olabilir. Yazma ve okuma işlemleri için görece küçük uzunlukta byte dizileri sürekli olarak (döngüsel) kullanılacaksa bu durumda sürekli disk işlemi yapılmaması için BufferedOutputStream ve BufferedInputStream sınıfları tercih edilebilir. Şüphesiz bu durumlardaki kullanıma senaryoya bağlı olarak programcı tarafından karar verilir.
+>Peki neden dosya işlemlerinde ilgili sınıflar (FileOutputStream ve FileInputStream) varken bu sınıfları kullanalım? Aslında bunun ana sebebi bu sınıfların tampon kullanmalarıdır. FileOutputStream ve FileInputStream sınıfları tipik olarak Java düzeyinde tampon kullanmazlar. Bu durumda her yazma ve okuma işleminde diske erişim gerçekleşir. Bu da duruma göre maliyetli olabilir. Yazma ve okuma işlemleri için görece küçük uzunlukta byte dizileri sürekli olarak (döngüsel) kullanılacaksa bu durumda sürekli disk işlemi yapılmaması için BufferedOutputStream ve BufferedInputStream sınıfları tercih edilebilir. Şüphesiz bu durumlardaki kullanıma senaryoya bağlı olarak programcı tarafından karar verilir.
 
-Aşağıdaki tabloda FileOutputStream ve BufferedOutputStream sınıfları temel özellikleri ile karşılaştırılmaktadır:
+>Aşağıdaki tabloda FileOutputStream ve BufferedOutputStream sınıfları temel özellikleri ile karşılaştırılmaktadır:
 
 | **Özellik**                    | **FileOutputStream**           | **BufferedOutputStream**                              |
 | ------------------------------ | ------------------------------ | ----------------------------------------------------- |
@@ -49076,7 +49076,7 @@ Aşağıdaki tabloda FileOutputStream ve BufferedOutputStream sınıfları temel
 | Kullanım amacı                 | Ham dosya erişimi              | Performans optimizasyonu                              |
 | Tek başına kullanım            | Mümkün                         | OutputStream sarmalar                                 |
 
-Aşağıdaki tabloda FileInputStream ve BufferedInputStream sınıfları temel özellikleri ile karşılaştırılmaktadır
+>Aşağıdaki tabloda FileInputStream ve BufferedInputStream sınıfları temel özellikleri ile karşılaştırılmaktadır
 
 | **Özellik**                    | **FileInputStream**                    | **BufferedInputStream**                  |
 | ------------------------------ | -------------------------------------- | ---------------------------------------- |
@@ -49090,7 +49090,8 @@ Aşağıdaki tabloda FileInputStream ve BufferedInputStream sınıfları temel �
 | mark() / reset() desteği       | Desteklemez (markSupported() == false) | Destekler (markSupported() == true)      |
 | Kullanım amacı                 | Ham dosya erişimi                      | Performans optimizasyonu                 |
 | Tek başına kullanım            | Mümkün                                 | InputStream sarmalar                     |
-Ayrıca **senaryoya bağlı olarak değişebilse de** aşağıdaki tablolar pratik olarak senaryolara göre genel tercihleri özetlemektedir:
+
+>Ayrıca **senaryoya bağlı olarak değişebilse de** aşağıdaki tablolar pratik olarak senaryolara göre genel tercihleri özetlemektedir:
 
 | **Senaryo**                                 | **Tercih**           |
 | ------------------------------------------- | -------------------- |
@@ -49177,4 +49178,24 @@ public class AppendRandomLinesWithoutBufferedWriterCloseApp {
 }
 ```
 
->
+###### 2 Aralık 2026
+
+>**RandomAccessFile Sınıfı:** Yukarıda kullanılan sınıfların hepsi dosya üzerinde **sıralı erişim (sequential access)** yapmaktadır. Yani işlem yaptıktan sonra dosyanın herhangi bir offset'îne konumlanma doğrudan yapılamamaktadır. RandomAccessFile sınıfı ile okuma ve yazma işlemlerinde erişim sıralı olmak zorunda değildir. Sıralı olmadan, herhangi bir offset'e konumlanabilme işlemine **random erişim (random access)** denilmektedir. 
+
+>RandomAccessFile sınıfı ile dosya üzerinde istenilen offset’e konumlanma yapılarak yazma ya da okuma yapılabilir. RandomAccessFile sınıfı ile dosyanın açılış moduna göre **okuma VEYA hem okuma hem yazma** yapılabilir. RandomAccessFile, Object sınıfından türetilmiştir. Closeable arayüzünü ve diğer bazı okuma ve yazmaya ilişkin arayüzleri desteklemektedir. Sınıfın write ve **writeXXX** metotları ile yazma işlemi yapılabilir. read ve **readXXX** metotları ile de okuma yapılabilir. Sınıfın iki adet başlangıç metodu bulunmaktadır. Başlangıç metotlarının birinci parametreleri  dosyaya ilişkin yol ifadesidir (String veya File). Başlangıç metotlarının ikinci parametreleri ortaktır. Bu parametreler dosyanın açılış modunu belirlemek için kullanılır. Açılış modları **“r”, “rw”, “rws”, “rwd”** argümanlarından biri olabilir.  Bunlar dışında argüman geçilirse `IllegalArgumentException` fırlatılır. 
+
+| Mod   | Açıklama                                                                                                                                                                             |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "r"   | Yalnızca okuma amaçlı açmak için kullanılır. Dosya yoksa exception oluşur.                                                                                                           |
+| "rw"  | Hem okuma hem de yazma amaçlı kullanılan moddur. Dosya yoksa yaratılır.                                                                                                              |
+| "rws" | "rw" ifadesinde olduğu gibi okuma ve yazma amacıyla açılması ile birlikte, dosya içeriğinde veya metadata güncellemelerinin, dosyaya eş zamanlı (senkron) olarak yazılmasını sağlar. |
+| "rwd" | "rw" ifadesinde olduğu gibi okuma ve yazma amacıyla açılması ile birlikte, dosya içeriğindeki her güncellemenin dosyaya eş zamanlı (senkron) olarak yazılmasını sağlar.              |
+
+>RandomAccessFile sınıfı dosyayı her zaman korur. Yani truncate işlemi yapmaz. RandomAccessFile sınıfı ile dosya  açıldığında dosya göstericisi sıfır numaralı offset'i gösterir. Yani dosya göstericisi dosyanın başındadır.
+
+>Sınıfın **seek** metodu ile istenilen bir offsete konumlanılabilir. Bu metoda offset negatif bir değer olarak verildiğinde `IOException` fırlatılır. Sınıfın **getFilePointer** metodu ile dosya göstericisinin o an nerede olduğu bilgisi alınabilir. Dosyanın boyutu (uzunluğu) **length** metodu ile elde edilebilir. Dosya göstericisini EOF durumuna yanı dosyanın sonuna çekmek için `seek(length())` çağrısı yapılır. Sınıfın **setLength** metodu ile dosya uzunluğu belirlenebilir. Bu metoda argüman olarak geçilen uzunluk length ile elde edilen uzunluktan küçük ise dosya yeni boyuta çekilir. Şüphesiz bu durumda geri kalan veriler kaybolacaktır (truncate). Bu durumda (yani `newLength < length` durumunda) dosya göstericisi kaybolan verilerin offset değerlerinden birini gösteriyorsa artık dosya sonuna (yani newLength) değerine çekilir. Bu metoda argüman olarak geçilen uzunluk length ile elde edilen uzunluktan büyük ise dosya uzunluğu yeni değere çekilir. Bu durumda eklenen byte'ların değerilerinin ne olacağı belirsizdir. Bu sınıf kullanarak dosyayı silmeden sıfırlamak için `setLength(0)` çağrısı yapılır. 
+
+
+
+
+  
