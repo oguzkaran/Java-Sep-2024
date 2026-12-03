@@ -49193,7 +49193,21 @@ public class AppendRandomLinesWithoutBufferedWriterCloseApp {
 
 >RandomAccessFile sınıfı dosyayı her zaman korur. Yani truncate işlemi yapmaz. RandomAccessFile sınıfı ile dosya  açıldığında dosya göstericisi sıfır numaralı offset'i gösterir. Yani dosya göstericisi dosyanın başındadır.
 
->Sınıfın **seek** metodu ile istenilen bir offsete konumlanılabilir. Bu metoda offset negatif bir değer olarak verildiğinde `IOException` fırlatılır. Sınıfın **getFilePointer** metodu ile dosya göstericisinin o an nerede olduğu bilgisi alınabilir. Dosyanın boyutu (uzunluğu) **length** metodu ile elde edilebilir. Dosya göstericisini EOF durumuna yanı dosyanın sonuna çekmek için `seek(length())` çağrısı yapılır. Sınıfın **setLength** metodu ile dosya uzunluğu belirlenebilir. Bu metoda argüman olarak geçilen uzunluk length ile elde edilen uzunluktan küçük ise dosya yeni boyuta çekilir. Şüphesiz bu durumda geri kalan veriler kaybolacaktır (truncate). Bu durumda (yani `newLength < length` durumunda) dosya göstericisi kaybolan verilerin offset değerlerinden birini gösteriyorsa artık dosya sonuna (yani newLength) değerine çekilir. Bu metoda argüman olarak geçilen uzunluk length ile elde edilen uzunluktan büyük ise dosya uzunluğu yeni değere çekilir. Bu durumda eklenen byte'ların değerilerinin ne olacağı belirsizdir. Bu sınıf kullanarak dosyayı silmeden sıfırlamak için `setLength(0)` çağrısı yapılır. 
+>Sınıfın **seek** metodu ile istenilen bir offsete konumlanılabilir. Bu metoda offset negatif bir değer olarak verildiğinde `IOException` fırlatılır. Sınıfın **getFilePointer** metodu ile dosya göstericisinin o an nerede olduğu bilgisi alınabilir. Dosyanın boyutu (uzunluğu) **length** metodu ile elde edilebilir. Dosya göstericisini EOF durumuna yanı dosyanın sonuna çekmek için `seek(length())` çağrısı yapılır. Sınıfın **setLength** metodu ile dosya uzunluğu belirlenebilir. Bu metoda argüman olarak geçilen uzunluk length ile elde edilen uzunluktan küçük ise dosya yeni boyuta çekilir. Şüphesiz bu durumda geri kalan veriler kaybolacaktır (truncate). Bu durumda (yani `newLength < length` durumunda) dosya göstericisi kaybolan verilerin offset değerlerinden birini gösteriyorsa artık dosya sonuna (yani newLength) değerine çekilir. Bu metoda argüman olarak geçilen uzunluk length ile elde edilen uzunluktan büyük ise dosya uzunluğu yeni değere çekilir. Bu durumda eklenen byte'ların değerlerinin neler olacağı belirsizdir. Bu sınıf kullanarak dosyayı silmeden sıfırlamak için `setLength(0)` çağrısı yapılır. 
+
+Aşağıda kodları bulunan [RegiInfoApp](https://github.com/oguzkaran/Java-Sep-2024/tree/main/src/RegionInfoApp) uygulamasını inceleyiniz. Uygulamada ilgili dosya program boyunca açık olacak şekilde geliştirme yapılmıştır
+
+```java
+
+```
+
+```java
+
+```
+
+```java
+
+```
 
 
 
