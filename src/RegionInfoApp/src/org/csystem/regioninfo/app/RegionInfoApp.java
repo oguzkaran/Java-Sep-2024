@@ -1,7 +1,8 @@
 package org.csystem.regioninfo.app;
 
 import org.csystem.regioninfo.entity.RegionInfo;
-import org.csystem.regioninfo.io.file.helper.RegionInfoFileIOHelper;
+import org.csystem.regioninfo.entity.RegionInfoData;
+import org.csystem.regioninfo.io.file.util.RegionInfoFileIOUtil;
 import org.csystem.util.console.Console;
 
 import java.io.EOFException;
@@ -43,13 +44,15 @@ class RegionInfoApp {
 				.append('\n')
 				.append("- List")
 				.append('\n')
+				.append("- Shrink")
+				.append('\n')
 				.append("- Quit")
 				.append('\n')
 				.append("Option:")
 				.toString();
 	}
 
-	private RegionInfo createRegionInfo()
+	private RegionInfo readRegionInfoByStdin()
 	{
 		String title = Console.readString("Input title:");
 		String summary = Console.readString("Input summary:");
@@ -65,55 +68,91 @@ class RegionInfoApp {
 	{
 		Console.writeLine("-----------------------------------");
 		Console.writeLine("Input region information:");
-		RegionInfo regionInfo = createRegionInfo();
-
-		m_raf.seek(0);
-		long id = m_raf.readLong();
-
-		regionInfo.setId(id);
-		m_raf.seek(0);
-		m_raf.writeLong(id + 1);
-
-		m_raf.seek(m_raf.length());
-		RegionInfoFileIOHelper helper = new RegionInfoFileIOHelper(regionInfo);
-
-		helper.saveRegionInfo(m_raf);
+		RegionInfoFileIOUtil.insertRegionInfo(m_raf, readRegionInfoByStdin());
 		Console.writeLine("-----------------------------------");
 	}
 	
 	public static void update()
 	{
-		System.out.println("-----------------------------------");
-		System.out.println("Update selected");
-		System.out.println("-----------------------------------");
+		Console.writeLine("-----------------------------------");
+		Console.writeLine("Update selected");
+		Console.writeLine("-----------------------------------");
 	}
-	
-	public static void delete()
+
+	public void delete() throws IOException
 	{
-		System.out.println("-----------------------------------");
-		System.out.println("Delete selected");
-		System.out.println("-----------------------------------");
+		Console.writeLine("-----------------------------------");
+		long id = Console.readLong("Input id to delete:");
+
+		try {
+			m_raf.seek(8);
+			while (true) {
+				long curOffset = m_raf.getFilePointer();
+				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
+
+				if (regionInfoData.isActive() && regionInfoData.getRegionInfo().getId() == id) {
+					m_raf.seek(curOffset);
+					m_raf.writeBoolean(false);
+					Console.writeLine("Region info with id %d deleted", id);
+					break;
+				}
+			}
+		}
+		catch (EOFException ignore) {
+			Console.writeLine("Region info with id %d not found", id);
+		}
+
+		Console.writeLine("-----------------------------------");
 	}
-	
-	public static void search()
+
+	public void find() throws IOException
 	{
-		System.out.println("-----------------------------------");
-		System.out.println("Search selected");
-		System.out.println("-----------------------------------");
+		Console.writeLine("-----------------------------------");
+		String text = Console.readString("Input title text contains:");
+
+		try {
+			m_raf.seek(8);
+			Console.writeLine("Regions:");
+			while (true) {
+				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
+
+				if (regionInfoData.isActive() && regionInfoData.getRegionInfo().getTitle().contains(text))
+					Console.writeLine(regionInfoData);
+			}
+		}
+		catch (EOFException ignore) {
+
+		}
+		Console.writeLine("-----------------------------------");
 	}
 
 	public void list() throws IOException
 	{
 		Console.writeLine("-----------------------------------");
-
 		try {
-			RegionInfoFileIOHelper helper = new RegionInfoFileIOHelper();
-
 			m_raf.seek(8);
 			Console.writeLine("Regions:");
 			while (true) {
-				helper.loadRegionInfo(m_raf);
-				Console.writeLine("%s", helper.getRegionInfo());
+				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
+
+				if (regionInfoData.isActive())
+					Console.writeLine("%s", regionInfoData.getRegionInfo());
+			}
+		}
+		catch (EOFException ignore) {
+
+		}
+
+		Console.writeLine("-----------------------------------");
+	}
+
+	public void shrink() throws IOException
+	{
+		Console.writeLine("-----------------------------------");
+		try {
+			m_raf.seek(8);
+			while (true) {
+				//...
 			}
 		}
 		catch (EOFException ignore) {
@@ -146,8 +185,9 @@ class RegionInfoApp {
 			case 'a', 'A' -> add();
 			case 'u', 'U' -> update();
 			case 'd', 'D' -> delete();
-			case 's', 'S' -> search();
+			case 'f', 'F' -> find();
 			case 'l', 'L' -> list();
+			case 's', 'S' -> shrink();
 			case 'q', 'Q' -> quit();
 			default -> invalidOption();
 		}
