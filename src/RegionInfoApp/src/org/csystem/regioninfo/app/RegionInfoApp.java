@@ -17,7 +17,7 @@ class RegionInfoApp {
 	private static final String PATH = DIR_PATH + "/regions.dat";
 	private static final String MODE = "rwd";
 	private static final int ID_BEGIN = 1;
-	private final RandomAccessFile m_raf;
+	private RandomAccessFile m_raf;
 
 	{
 		try {
@@ -149,14 +149,31 @@ class RegionInfoApp {
 	public void shrink() throws IOException
 	{
 		Console.writeLine("-----------------------------------");
-		try {
-			m_raf.seek(8);
+		char option = Console.readChar("Are you sure you want to shrink? If not input n or N");
+
+		if (option == 'n' || option == 'N')
+			return;
+
+		String tempStr = "%s-temp".formatted(PATH);
+		Path path = Path.of(PATH);
+		Path temp = Path.of(tempStr);
+
+		try (RandomAccessFile raf = new RandomAccessFile(tempStr, MODE)) {
+			m_raf.seek(0);
+			raf.writeLong(m_raf.readLong());
 			while (true) {
-				//...
+				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
+
+				if (regionInfoData.isActive())
+					RegionInfoFileIOUtil.saveRegionInfo(raf, regionInfoData);
 			}
 		}
 		catch (EOFException ignore) {
-
+			m_raf.close();
+			Files.delete(path);
+			Files.move(temp, path);
+			m_raf = new RandomAccessFile(PATH, MODE);
+			Console.writeLine("Data file shrunk successfully");
 		}
 
 		Console.writeLine("-----------------------------------");

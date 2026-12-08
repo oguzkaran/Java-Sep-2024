@@ -3,6 +3,7 @@ package org.csystem.regioninfo.io.file.util;
 import org.csystem.regioninfo.entity.RegionInfo;
 import org.csystem.regioninfo.entity.RegionInfoData;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 
@@ -54,5 +55,22 @@ public class RegionInfoFileIOUtil {
         String imageUrl = raf.readUTF();
 
         return new RegionInfoData(isActive, new RegionInfo(id, title, summary, latitude, longitude, url, imageUrl));
+    }
+    public static void walkRegionInfo(RandomAccessFile raf, IRegionInfoConsumer consumer, long startOffset) throws IOException
+    {
+        walkRegionInfo(raf, consumer, null, startOffset);
+    }
+
+    public static void walkRegionInfo(RandomAccessFile raf, IRegionInfoConsumer consumer, Runnable eofRunnable, long startOffset) throws IOException
+    {
+        try {
+            raf.seek(startOffset);
+            while (true)
+                consumer.accept(raf);
+        }
+        catch (EOFException ignore) {
+            if (eofRunnable != null)
+                eofRunnable.run();
+        }
     }
 }
