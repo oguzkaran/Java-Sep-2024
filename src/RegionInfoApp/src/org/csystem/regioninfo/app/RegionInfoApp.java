@@ -3,6 +3,12 @@ package org.csystem.regioninfo.app;
 import org.csystem.regioninfo.entity.RegionInfo;
 import org.csystem.regioninfo.io.file.data.RegionInfoData;
 import org.csystem.regioninfo.io.file.util.RegionInfoFileIOUtil;
+import org.csystem.regioninfo.io.file.util.delete.DeleteRegionInfoConsumer;
+import org.csystem.regioninfo.io.file.util.delete.DeleteRegionInfoEofRunnable;
+import org.csystem.regioninfo.io.file.util.find.FindRegionInfoConsumer;
+import org.csystem.regioninfo.io.file.util.list.ListRegionInfoConsumer;
+import org.csystem.regioninfo.io.file.util.update.UpdateRegionInfoConsumer;
+import org.csystem.regioninfo.io.file.util.update.UpdateRegionInfoEofRunnable;
 import org.csystem.util.console.Console;
 
 import java.io.EOFException;
@@ -12,7 +18,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.csystem.regioninfo.io.file.data.DataStatus.*;
+import static org.csystem.regioninfo.io.file.data.DataStatus.ACTIVE;
 
 class RegionInfoApp {
 	private static final String DIR_PATH = "./data";
@@ -42,11 +48,13 @@ class RegionInfoApp {
 				.append('\n')
 				.append("- Delete")
 				.append('\n')
-				.append("- Search")
+				.append("- Find")
 				.append('\n')
 				.append("- List")
 				.append('\n')
 				.append("- Shrink")
+				.append('\n')
+				.append("- Update count")
 				.append('\n')
 				.append("- Quit")
 				.append('\n')
@@ -66,45 +74,6 @@ class RegionInfoApp {
 		return new RegionInfo(0, title, summary, latitude, longitude, url, imageUrl);
 	}
 
-	private void readRegionInfoByStdinForUpdate(RegionInfo regionInfo)
-	{
-		Console.writeLine("Current title:%s", regionInfo.getTitle());
-		char option = Console.readChar("Do you want to update title? Input y or Y for yes:");
-
-		if (option == 'y' || option == 'Y')
-			regionInfo.setTitle(Console.readString("Input title:"));
-
-		Console.writeLine("Current summary:%s", regionInfo.getSummary());
-		option = Console.readChar("Do you want to update summary? Input y or Y for yes:");
-
-		if (option == 'y' || option == 'Y')
-			regionInfo.setSummary(Console.readString("Input summary:"));
-
-		Console.writeLine("Current latitude:%f", regionInfo.getLatitude());
-		option = Console.readChar("Do you want to update latitude? Input y or Y for yes:");
-
-		if (option == 'y' || option == 'Y')
-			regionInfo.setLatitude(Console.readDouble("Input latitude:"));
-
-		Console.writeLine("Current longitude:%f", regionInfo.getLongitude());
-		option = Console.readChar("Do you want to update longitude? Input y or Y for yes:");
-
-		if (option == 'y' || option == 'Y')
-			regionInfo.setLongitude(Console.readDouble("Input longitude:"));
-
-		Console.writeLine("Current url:%s", regionInfo.getUrl());
-		option = Console.readChar("Do you want to update url? Input y or Y for yes:");
-
-		if (option == 'y' || option == 'Y')
-			regionInfo.setUrl(Console.readString("Input url:"));
-
-		Console.writeLine("Current image url:%s", regionInfo.getImageUrl());
-		option = Console.readChar("Do you want to update image url? Input y or Y for yes:");
-
-		if (option == 'y' || option == 'Y')
-			regionInfo.setImageUrl(Console.readString("Input image url:"));
-	}
-
 	private void add() throws IOException
 	{
 		Console.writeLine("-----------------------------------");
@@ -118,23 +87,7 @@ class RegionInfoApp {
 		Console.writeLine("-----------------------------------");
 		long id = Console.readLong("Input id to update:");
 
-		try {
-			m_raf.seek(8);
-			while (true) {
-				long curOffset = m_raf.getFilePointer();
-				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
-
-				if (regionInfoData.getStatus() == ACTIVE && regionInfoData.getRegionInfo().getId() == id) {
-					m_raf.seek(curOffset);
-					m_raf.writeByte((byte)UPDATED.ordinal());
-					readRegionInfoByStdinForUpdate(regionInfoData.getRegionInfo());
-					RegionInfoFileIOUtil.updateRegionInfo(m_raf, regionInfoData);
-					break;
-				}
-			}
-		} catch (EOFException ignore) {
-			Console.writeLine("Region info with id %d not found", id);
-		}
+		RegionInfoFileIOUtil.walkRegionInfo(m_raf, new UpdateRegionInfoConsumer(id), new UpdateRegionInfoEofRunnable(id), 8);
 		Console.writeLine("-----------------------------------");
 	}
 
@@ -143,28 +96,7 @@ class RegionInfoApp {
 		Console.writeLine("-----------------------------------");
 		long id = Console.readLong("Input id to delete:");
 
-		try {
-			m_raf.seek(8);
-			while (true) {
-				long curOffset = m_raf.getFilePointer();
-				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
-
-				if (regionInfoData.getStatus() == ACTIVE && regionInfoData.getRegionInfo().getId() == id) {
-					char option = Console.readChar("Are you sure you want to delete %s? If not input n or N:".formatted(regionInfoData.getRegionInfo()));
-
-					if (option == 'n' || option == 'N')
-						return;
-
-					m_raf.seek(curOffset);
-					m_raf.writeByte((byte)DELETED.ordinal());
-					Console.writeLine("Region info with id %d deleted", id);
-					break;
-				}
-			}
-		}
-		catch (EOFException ignore) {
-			Console.writeLine("Region info with id %d not found", id);
-		}
+		RegionInfoFileIOUtil.walkRegionInfo(m_raf, new DeleteRegionInfoConsumer(id), new DeleteRegionInfoEofRunnable(id), 8);
 
 		Console.writeLine("-----------------------------------");
 	}
@@ -174,39 +106,16 @@ class RegionInfoApp {
 		Console.writeLine("-----------------------------------");
 		String text = Console.readString("Input title text contains:");
 
-		try {
-			m_raf.seek(8);
-			Console.writeLine("Regions:");
-			while (true) {
-				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
-
-				if (regionInfoData.getStatus() == ACTIVE && regionInfoData.getRegionInfo().getTitle().contains(text))
-					Console.writeLine(regionInfoData);
-			}
-		}
-		catch (EOFException ignore) {
-
-		}
+		Console.writeLine("Regions:");
+		RegionInfoFileIOUtil.walkRegionInfo(m_raf, new FindRegionInfoConsumer(text), 8);
 		Console.writeLine("-----------------------------------");
 	}
 
 	public void list() throws IOException
 	{
 		Console.writeLine("-----------------------------------");
-		try {
-			m_raf.seek(8);
-			Console.writeLine("Regions:");
-			while (true) {
-				RegionInfoData regionInfoData = RegionInfoFileIOUtil.loadRegionInfo(m_raf);
-
-				if (regionInfoData.getStatus() == ACTIVE)
-					Console.writeLine("%s", regionInfoData.getRegionInfo());
-			}
-		}
-		catch (EOFException ignore) {
-
-		}
-
+		Console.writeLine("Regions:");
+		RegionInfoFileIOUtil.walkRegionInfo(m_raf, new ListRegionInfoConsumer(), 8);
 		Console.writeLine("-----------------------------------");
 	}
 

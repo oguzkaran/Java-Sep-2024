@@ -72,7 +72,8 @@ public class RegionInfoFileIOUtil {
         walkRegionInfo(raf, consumer, null, startOffset);
     }
 
-    public static void walkRegionInfo(RandomAccessFile raf, IRegionInfoConsumer consumer, Runnable eofRunnable, long startOffset) throws IOException
+    public static void walkRegionInfo(RandomAccessFile raf, IRegionInfoConsumer consumer, Runnable eofRunnable,
+                                      long startOffset) throws IOException
     {
         try {
             raf.seek(startOffset);
@@ -84,4 +85,21 @@ public class RegionInfoFileIOUtil {
                 eofRunnable.run();
         }
     }
+
+    public static void walkRegionInfo(RandomAccessFile raf, IRegionInfoConsumerExitPredicate consumer,
+                                      Runnable eofRunnable, long startOffset) throws IOException
+    {
+        try {
+            raf.seek(startOffset);
+            while (true)
+                if (consumer.acceptAndTest(raf))
+                    break;
+        }
+        catch (EOFException ignore) {
+            if (eofRunnable != null)
+                eofRunnable.run();
+        }
+    }
+
+
 }
